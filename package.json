@@ -1,0 +1,23 @@
+{
+  "name": "llms-in-the-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A standalone Vite demo showing a fully on-device multimodal LLM pipeline in the browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.0.1",
+    "@preact/signals": "^2.0.0",
+    "preact": "^10.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.0",
+    "typescript": "^6.0.2",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,228 @@
+:root {
+  --bg: #f4fafe;
+  --card: #ffffff;
+  --ink: #0f2a3a;
+  --muted: #5b7385;
+  --brand: #0aa6d8;
+  --brand-deep: #0769a8;
+  --border: #d7e7f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-deep));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.card {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* Offline / on-device banner */
+.offline-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+}
+
+.offline-banner.online {
+  background: #e9f7ee;
+  border-color: #bfe6cd;
+  color: #185c34;
+}
+
+.offline-banner.offline {
+  background: #fff4e0;
+  border-color: #ffd9a3;
+  color: #8a4b00;
+}
+
+.offline-banner .dot {
+  margin-top: 0.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.offline-banner.online .dot {
+  background: #2bb673;
+}
+
+.offline-banner.offline .dot {
+  background: #f59e0b;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.controls button {
+  margin-top: 0;
+}
+
+.file-button {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.6rem 1.4rem;
+  border-radius: 8px;
+  background: var(--brand-deep);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.preview {
+  display: block;
+  margin-top: 1rem;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand-deep);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.status {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+
+.models {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+progress {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.field {
+  margin-top: 1rem;
+}
+
+.field h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-deep);
+}
+
+.field p {
+  margin: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #e3f4fb;
+  color: var(--brand-deep);
+  font-size: 0.82rem;
+}
+
+pre {
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  background: #0f2a3a;
+  color: #d7f0fb;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--brand-deep);
+  font-weight: 600;
+}
+
+code {
+  background: #e3f4fb;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
