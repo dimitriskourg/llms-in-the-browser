@@ -2,9 +2,8 @@ import { computed, signal } from "@preact/signals";
 import type { JSX } from "preact";
 
 import { createImageDescriber } from "./pipeline/describe-image";
-import { createAltTextGenerator } from "./pipeline/on-device-llm";
-import type { AltTextResult } from "./types/pipeline";
-import type { PipelineStage } from "./types/store";
+import { createAltTextGenerator } from "./pipeline/generate-alt-text";
+import type { AltTextResult, PipelineStage } from "./types/pipeline";
 
 export const imagePreviewUrl = signal<string | null>(null);
 export const selectedImage = signal<Blob | null>(null);

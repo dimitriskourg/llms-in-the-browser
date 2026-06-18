@@ -5,10 +5,10 @@ import type { AltTextGenerator, AltTextGeneratorOptions, AltTextResult } from ".
 import { SYSTEM_PROMPT } from "./prompt";
 import { AltTextSchema } from "./schema";
 
-export const DEFAULT_ON_DEVICE_MODEL = "onnx-community/Qwen2.5-0.5B-Instruct";
+export const DEFAULT_LANGUAGE_MODEL = "onnx-community/Qwen2.5-0.5B-Instruct";
 
 export function createAltTextGenerator(options: AltTextGeneratorOptions = {}): AltTextGenerator {
-  const modelId = options.model ?? DEFAULT_ON_DEVICE_MODEL;
+  const modelId = options.model ?? DEFAULT_LANGUAGE_MODEL;
   const temperature = options.temperature ?? 0;
   const topP = options.topP ?? 0.9;
   const maxTokens = options.maxTokens ?? 512;

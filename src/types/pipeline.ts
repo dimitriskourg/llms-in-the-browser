@@ -10,6 +10,8 @@ import type { AltTextSchema } from "../pipeline/schema";
 
 export type AltTextResult = z.infer<typeof AltTextSchema>;
 
+export type PipelineStage = "idle" | "describing" | "enriching" | "done";
+
 export type ImageDescriberOptions = {
   model?: string;
   maxImageSize?: number;

@@ -1,4 +1,13 @@
-import type { ResultFieldProps, ResultProps } from "../types/components";
+import type { AltTextResult } from "../types/pipeline";
+
+type ResultProps = {
+  data: AltTextResult;
+};
+
+type FieldProps = {
+  label: string;
+  value: string;
+};
 
 const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-widest text-accent";
 
@@ -38,7 +47,7 @@ export function Result({ data }: ResultProps) {
   );
 }
 
-function Field({ label, value }: ResultFieldProps) {
+function Field({ label, value }: FieldProps) {
   return (
     <div class="mt-4">
       <h3 class={fieldHeading}>{label}</h3>

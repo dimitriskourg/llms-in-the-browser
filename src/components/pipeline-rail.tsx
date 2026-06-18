@@ -1,27 +1,36 @@
 import { DEFAULT_VISION_MODEL } from "../pipeline/describe-image";
-import { DEFAULT_ON_DEVICE_MODEL } from "../pipeline/on-device-llm";
+import { DEFAULT_LANGUAGE_MODEL } from "../pipeline/generate-alt-text";
 import { currentStage, hasImage } from "../store";
-import type {
-  PipelineConnectorProps,
-  PipelineStageProps,
-  PipelineStatus,
-} from "../types/components";
+import type { PipelineStage } from "../types/pipeline";
+
+type PipelineStatus = "pending" | "working" | "done";
+
+type StageProps = {
+  badge: string;
+  name: string;
+  sub: string;
+  status: PipelineStatus;
+};
+
+type ConnectorProps = {
+  status: PipelineStatus;
+};
 
 const modelName = (modelId: string) => modelId.split("/").pop() ?? modelId;
 
-export function PipelineRail() {
-  const stage = currentStage.value;
+const PIPELINE_STATUS: Record<
+  PipelineStage,
+  { perception: PipelineStatus; language: PipelineStatus; output: PipelineStatus }
+> = {
+  idle: { perception: "pending", language: "pending", output: "pending" },
+  describing: { perception: "working", language: "pending", output: "pending" },
+  enriching: { perception: "done", language: "working", output: "pending" },
+  done: { perception: "done", language: "done", output: "done" },
+};
 
+export function PipelineRail() {
   const input: PipelineStatus = hasImage.value ? "done" : "pending";
-  const perception: PipelineStatus =
-    stage === "describing"
-      ? "working"
-      : stage === "enriching" || stage === "done"
-        ? "done"
-        : "pending";
-  const language: PipelineStatus =
-    stage === "enriching" ? "working" : stage === "done" ? "done" : "pending";
-  const output: PipelineStatus = stage === "done" ? "done" : "pending";
+  const { perception, language, output } = PIPELINE_STATUS[currentStage.value];
 
   return (
     <div class="flex flex-col gap-1 md:flex-row md:items-stretch">
@@ -34,12 +43,7 @@ export function PipelineRail() {
         status={perception}
       />
       <Connector status={language} />
-      <Stage
-        badge="02"
-        name="Language"
-        sub={modelName(DEFAULT_ON_DEVICE_MODEL)}
-        status={language}
-      />
+      <Stage badge="02" name="Language" sub={modelName(DEFAULT_LANGUAGE_MODEL)} status={language} />
       <Connector status={output} />
       <Stage badge="OUT" name="Output" sub="AltTextResult" status={output} />
     </div>
@@ -52,7 +56,7 @@ const STATUS_LABEL: Record<PipelineStatus, string> = {
   done: "ready",
 };
 
-function Stage({ badge, name, sub, status }: PipelineStageProps) {
+function Stage({ badge, name, sub, status }: StageProps) {
   const stageColor =
     status === "working"
       ? "border-signal bg-signal-soft stage-working"
@@ -90,7 +94,7 @@ function Stage({ badge, name, sub, status }: PipelineStageProps) {
   );
 }
 
-function Connector({ status }: PipelineConnectorProps) {
+function Connector({ status }: ConnectorProps) {
   const color =
     status === "working" ? "bg-signal" : status === "done" ? "bg-accent" : "bg-line-strong";
 

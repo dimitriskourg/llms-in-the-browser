@@ -2,7 +2,7 @@ import { OfflineBanner } from "./components/offline-banner";
 import { PipelineRail } from "./components/pipeline-rail";
 import { Result } from "./components/result";
 import { DEFAULT_VISION_MODEL } from "./pipeline/describe-image";
-import { DEFAULT_ON_DEVICE_MODEL } from "./pipeline/on-device-llm";
+import { DEFAULT_LANGUAGE_MODEL } from "./pipeline/generate-alt-text";
 import {
   currentStage,
   downloadProgress,
@@ -15,9 +15,16 @@ import {
   selectImage,
   statusMessage,
 } from "./store";
+import type { PipelineStage } from "./types/pipeline";
 
 const panel = "rounded-2xl border border-line bg-panel p-5 sm:p-6";
 const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-widest text-accent";
+const RUN_BUTTON_LABEL: Record<PipelineStage, string> = {
+  idle: "Run pipeline",
+  describing: "Describing…",
+  enriching: "Enriching…",
+  done: "Run pipeline",
+};
 
 export function App() {
   return (
@@ -69,11 +76,7 @@ export function App() {
             disabled={isRunning.value || !hasImage.value}
             class="cursor-pointer rounded-lg border-0 bg-accent px-6 py-2.5 font-semibold text-white transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {currentStage.value === "describing"
-              ? "Describing…"
-              : currentStage.value === "enriching"
-                ? "Enriching…"
-                : "Run pipeline"}
+            {RUN_BUTTON_LABEL[currentStage.value]}
           </button>
         </div>
 
@@ -109,7 +112,7 @@ export function App() {
 
         <p class="mt-4 font-mono text-xs text-muted">
           vision <code>{DEFAULT_VISION_MODEL}</code> · language{" "}
-          <code>{DEFAULT_ON_DEVICE_MODEL}</code>
+          <code>{DEFAULT_LANGUAGE_MODEL}</code>
         </p>
       </section>
 
