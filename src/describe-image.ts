@@ -98,13 +98,16 @@ export function createImageDescriber(params: ImageDescriberParams = {}): ImageDe
       do_sample: false,
     });
 
-    const decoded = tokenizer.batch_decode(generated as Parameters<VisionTokenizer["batch_decode"]>[0], {
-      skip_special_tokens: false,
-    })[0];
+    const decoded = tokenizer.batch_decode(
+      generated as Parameters<VisionTokenizer["batch_decode"]>[0],
+      {
+        skip_special_tokens: false,
+      },
+    )[0];
 
     const parsed = processor.post_process_generation(decoded ?? "", CAPTION_TASK, image.size);
     const caption = parsed[CAPTION_TASK];
-    return (typeof caption === "string" ? caption : String(caption)).trim();
+    return (typeof caption === "string" ? caption : JSON.stringify(caption)).trim();
   }
 
   return { describe };

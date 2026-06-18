@@ -1,5 +1,6 @@
 // Entry point: mount the Preact app.
 import { render } from "preact";
+
 import { App } from "./app.js";
 
 const root = document.getElementById("app");

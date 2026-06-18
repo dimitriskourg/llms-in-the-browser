@@ -5,12 +5,13 @@
 //      same `AltTextResult` shape the cloud (01) and local (02) runtimes emit.
 // Nothing is uploaded once weights are cached it runs offline (see OfflineBanner).
 
-import type { JSX } from "preact";
 import { signal } from "@preact/signals";
-import type { AltTextResult } from "./schema.js";
+import type { JSX } from "preact";
+
 import { createImageDescriber, DEFAULT_VISION_MODEL } from "./describe-image.js";
-import { createOnDeviceEnricher, DEFAULT_ON_DEVICE_MODEL } from "./on-device-llm.js";
 import { OfflineBanner } from "./offline-banner.js";
+import { createOnDeviceEnricher, DEFAULT_ON_DEVICE_MODEL } from "./on-device-llm.js";
+import type { AltTextResult } from "./schema.js";
 
 type Stage = "idle" | "describing" | "enriching" | "done";
 
@@ -93,15 +94,12 @@ export function App() {
   return (
     <main class="mx-auto max-w-2xl px-5 pt-10 pb-16">
       <header>
-        <h1 class="mb-1 text-2xl font-bold">
-          Drop in a photo → accessibility alt-text + tags
-        </h1>
+        <h1 class="mb-1 text-2xl font-bold">Drop in a photo → accessibility alt-text + tags</h1>
         <p class="m-0 text-slate-500">
-          The full session-3 pipeline running entirely in your browser:{" "}
-          <strong>perception</strong> (image → description, via <code>transformers.js</code>) then{" "}
-          <strong>language</strong> (description → metadata). Same{" "}
-          <code>AltTextResult</code> output as the cloud and local examples — only the runtime
-          changed.
+          The full session-3 pipeline running entirely in your browser: <strong>perception</strong>{" "}
+          (image → description, via <code>transformers.js</code>) then <strong>language</strong>{" "}
+          (description → metadata). Same <code>AltTextResult</code> output as the cloud and local
+          examples — only the runtime changed.
         </p>
         <span class="mt-3 inline-block rounded-full bg-linear-to-r from-cyan-500 to-sky-700 px-2.5 py-0.5 text-xs font-semibold text-white">
           On-device · no upload · no API key · no server call
@@ -116,7 +114,7 @@ export function App() {
             <input
               type="file"
               accept="image/*"
-              onChange={onFile}
+              onChange={(event) => void onFile(event)}
               disabled={busy()}
               class="absolute inset-0 cursor-pointer opacity-0"
             />
@@ -132,7 +130,12 @@ export function App() {
           />
         )}
 
-        <button type="button" onClick={run} disabled={busy() || !imageUrl.value} class={button}>
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={busy() || !imageUrl.value}
+          class={button}
+        >
           {stage.value === "describing"
             ? "Describing…"
             : stage.value === "enriching"
@@ -141,9 +144,12 @@ export function App() {
         </button>
 
         <p class="mt-4 min-h-6 text-slate-500">{status.value}</p>
-        {progress.value !== null && <progress max={100} value={progress.value} class="mt-2 w-full" />}
+        {progress.value !== null && (
+          <progress max={100} value={progress.value} class="mt-2 w-full" />
+        )}
         <p class="mt-2.5 text-xs text-slate-500">
-          Vision: <code>{DEFAULT_VISION_MODEL}</code> · Language: <code>{DEFAULT_ON_DEVICE_MODEL}</code>
+          Vision: <code>{DEFAULT_VISION_MODEL}</code> · Language:{" "}
+          <code>{DEFAULT_ON_DEVICE_MODEL}</code>
         </p>
       </section>
 
@@ -171,10 +177,7 @@ function Result({ data }: { data: AltTextResult }) {
         <h3 class={fieldHeading}>Tags</h3>
         <div class="flex flex-wrap gap-1.5">
           {data.tags.map((tag) => (
-            <span
-              class="rounded-full bg-sky-100 px-2.5 py-0.5 text-sm text-sky-700"
-              key={tag}
-            >
+            <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-sm text-sky-700" key={tag}>
               {tag}
             </span>
           ))}

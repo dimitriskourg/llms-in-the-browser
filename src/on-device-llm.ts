@@ -2,8 +2,13 @@
 // Runs Qwen2.5-0.5B-Instruct in the tab via transformers.js (WebGPU, WASM
 // fallback); weights are cached and never leave the page.
 
-import { pipeline, type ProgressInfo, type TextGenerationPipeline } from "@huggingface/transformers";
+import {
+  pipeline,
+  type ProgressInfo,
+  type TextGenerationPipeline,
+} from "@huggingface/transformers";
 import { z } from "zod";
+
 import { SYSTEM_PROMPT } from "./prompt.js";
 import { AltTextSchema, type AltTextResult } from "./schema.js";
 
