@@ -30,9 +30,19 @@ export function PipelineRail() {
     <div class="flex flex-col gap-1 md:flex-row md:items-stretch">
       <Stage badge="IN" name="Input" sub="your image" status={input} />
       <Connector status={perception} />
-      <Stage badge="01" name="Perception" sub={shortModel(DEFAULT_VISION_MODEL)} status={perception} />
+      <Stage
+        badge="01"
+        name="Perception"
+        sub={shortModel(DEFAULT_VISION_MODEL)}
+        status={perception}
+      />
       <Connector status={language} />
-      <Stage badge="02" name="Language" sub={shortModel(DEFAULT_ON_DEVICE_MODEL)} status={language} />
+      <Stage
+        badge="02"
+        name="Language"
+        sub={shortModel(DEFAULT_ON_DEVICE_MODEL)}
+        status={language}
+      />
       <Connector status={output} />
       <Stage badge="OUT" name="Output" sub="AltTextResult" status={output} />
     </div>
@@ -65,11 +75,7 @@ function Stage({
     status === "working" ? "bg-signal" : status === "done" ? "bg-accent" : "bg-line-strong";
 
   const badgeTone =
-    status === "working"
-      ? "text-signal"
-      : status === "done"
-        ? "text-accent-strong"
-        : "text-muted";
+    status === "working" ? "text-signal" : status === "done" ? "text-accent-strong" : "text-muted";
 
   return (
     <div class={`flex-1 rounded-xl border px-4 py-3.5 transition-colors duration-300 ${tone}`}>
@@ -82,11 +88,11 @@ function Stage({
           <span class={`size-2 rounded-full ${dot}`} aria-hidden />
         </span>
       </div>
-      <p class="mt-2 font-display text-base font-semibold leading-none text-ink">{name}</p>
+      <p class="mt-2 font-display text-base leading-none font-semibold text-ink">{name}</p>
       <p class="mt-1.5 truncate font-mono text-[0.7rem] text-muted" title={sub}>
         {sub}
       </p>
-      <p class={`mt-2 font-mono text-[0.65rem] uppercase tracking-widest ${badgeTone}`}>
+      <p class={`mt-2 font-mono text-[0.65rem] tracking-widest uppercase ${badgeTone}`}>
         {WORD[status]}
       </p>
     </div>

@@ -7,7 +7,7 @@ const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-wi
 export function Result({ data }: { data: AltTextResult }) {
   return (
     <section class="rise-in mt-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
-      <h2 class="mb-5 font-mono text-xs font-medium uppercase tracking-widest text-muted">
+      <h2 class="mb-5 font-mono text-xs font-medium tracking-widest text-muted uppercase">
         Language · validated output
       </h2>
 
@@ -29,7 +29,7 @@ export function Result({ data }: { data: AltTextResult }) {
       </div>
 
       <details class="mt-5">
-        <summary class="cursor-pointer font-mono text-xs font-medium uppercase tracking-widest text-muted hover:text-ink">
+        <summary class="cursor-pointer font-mono text-xs font-medium tracking-widest text-muted uppercase hover:text-ink">
           Validated JSON
         </summary>
         <pre class="mt-2.5 overflow-x-auto rounded-xl border border-line bg-screen p-4 font-mono text-sm leading-relaxed text-ink">
