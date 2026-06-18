@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-/* ── Design tokens ────────────────────────────────────────────────────────
-   "Wafer / Instrument", dark: a deep graphite-violet shell lit by one hero hue
-   (electric indigo-violet) for structure and the completed state, and one warm
-   "signal" hue (amber) reserved strictly for work happening right now. The two
-   accents glow brighter against the dark so the rail reads at a glance.
-   `screen` is the always-darkest inset surface — the LCD readout and JSON slab.
-   These become Tailwind utilities: bg-bg, text-ink, border-line, text-accent,
-   font-display, font-mono, … */
 @theme {
   --color-bg: #131219;
   --color-panel: #1c1b24;
@@ -32,7 +24,6 @@
 
 body {
   @apply m-0 bg-bg font-sans leading-relaxed text-ink antialiased;
-  /* A faint engineered grid — the matte shell of an instrument, not wallpaper. */
   background-image:
     linear-gradient(
       to right,
@@ -47,16 +38,12 @@ body {
   background-size: 56px 56px;
 }
 
-/* Inline `<code>` appears throughout the copy; style the element once. */
 @layer base {
   code {
     @apply rounded bg-panel-soft px-1.5 py-0.5 font-mono text-[0.85em] text-accent-strong;
   }
 }
 
-/* ── Motion ───────────────────────────────────────────────────────────────
-   Reserved for the pipeline rail: a signal travelling into the active stage,
-   a breathing glow on the stage that is working, and a terminal cursor. */
 @keyframes signal-flow {
   to {
     background-position: -28px 0;

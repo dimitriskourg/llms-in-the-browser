@@ -1,5 +1,3 @@
-// Output contract: image description -> { alt_text, title, tags[] }.
-
 import { z } from "zod";
 
 export const AltTextSchema = z.object({
@@ -13,5 +11,3 @@ export const AltTextSchema = z.object({
     .min(1)
     .describe("3-8 lowercase keywords for searching and auto-tagging the image."),
 });
-
-export type AltTextResult = z.infer<typeof AltTextSchema>;

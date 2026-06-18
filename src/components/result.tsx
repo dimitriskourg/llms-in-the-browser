@@ -1,10 +1,8 @@
-// Renders the validated AltTextResult: title, alt text, tags, and the raw JSON.
-
-import type { AltTextResult } from "../pipeline/schema";
+import type { ResultFieldProps, ResultProps } from "../types/components";
 
 const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-widest text-accent";
 
-export function Result({ data }: { data: AltTextResult }) {
+export function Result({ data }: ResultProps) {
   return (
     <section class="rise-in mt-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
       <h2 class="mb-5 font-mono text-xs font-medium tracking-widest text-muted uppercase">
@@ -40,7 +38,7 @@ export function Result({ data }: { data: AltTextResult }) {
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value }: ResultFieldProps) {
   return (
     <div class="mt-4">
       <h3 class={fieldHeading}>{label}</h3>
