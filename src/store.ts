@@ -46,7 +46,7 @@ function setImage(blob: Blob): void {
   description.value = "";
   result.value = null;
   stage.value = "idle";
-  status.value = "Image loaded. Click “Describe + enrich” to run the pipeline.";
+  status.value = "Image loaded. Click “Run pipeline” to start.";
 }
 
 export async function onFile(event: JSX.TargetedEvent<HTMLInputElement>): Promise<void> {

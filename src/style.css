@@ -1,13 +1,103 @@
 @import "tailwindcss";
 
-body {
-  @apply m-0 bg-sky-50 font-sans leading-normal text-slate-900;
+/* ── Design tokens ────────────────────────────────────────────────────────
+   "Wafer / Instrument", dark: a deep graphite-violet shell lit by one hero hue
+   (electric indigo-violet) for structure and the completed state, and one warm
+   "signal" hue (amber) reserved strictly for work happening right now. The two
+   accents glow brighter against the dark so the rail reads at a glance.
+   `screen` is the always-darkest inset surface — the LCD readout and JSON slab.
+   These become Tailwind utilities: bg-bg, text-ink, border-line, text-accent,
+   font-display, font-mono, … */
+@theme {
+  --color-bg: #131219;
+  --color-panel: #1c1b24;
+  --color-panel-soft: #232230;
+  --color-screen: #0b0a10;
+  --color-ink: #ece9f4;
+  --color-muted: #9b98ab;
+  --color-line: #2c2a39;
+  --color-line-strong: #3c3a4d;
+
+  --color-accent: #7c5cff;
+  --color-accent-strong: #9d85ff;
+  --color-accent-soft: #211b39;
+
+  --color-signal: #e6982f;
+  --color-signal-soft: #2c2112;
+
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-/* Inline `<code>` shows up throughout the copy, so style the element once
-   rather than repeating the same utilities on every tag. */
+body {
+  @apply m-0 bg-bg font-sans leading-relaxed text-ink antialiased;
+  /* A faint engineered grid — the matte shell of an instrument, not wallpaper. */
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-ink) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 4%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Inline `<code>` appears throughout the copy; style the element once. */
 @layer base {
   code {
-    @apply rounded bg-sky-100 px-1.5 py-0.5;
+    @apply rounded bg-panel-soft px-1.5 py-0.5 font-mono text-[0.85em] text-accent-strong;
+  }
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────────
+   Reserved for the pipeline rail: a signal travelling into the active stage,
+   a breathing glow on the stage that is working, and a terminal cursor. */
+@keyframes signal-flow {
+  to {
+    background-position: -28px 0;
+  }
+}
+@keyframes stage-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-signal) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-signal) 0%, transparent);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.rail-link-active {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-signal) 0 8px,
+    transparent 8px 16px
+  );
+  background-size: 28px 100%;
+  animation: signal-flow 0.6s linear infinite;
+}
+.stage-working {
+  animation: stage-glow 1.6s ease-out infinite;
+}
+.cursor-blink {
+  animation: blink 1.1s step-end infinite;
+}
+.rise-in {
+  animation: rise 0.4s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-link-active,
+  .stage-working,
+  .cursor-blink,
+  .rise-in {
+    animation: none;
   }
 }

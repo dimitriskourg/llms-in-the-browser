@@ -6,40 +6,56 @@
 // Nothing is uploaded once weights are cached it runs offline (see OfflineBanner).
 //
 // This file is just the UI; the state and pipeline actions live in ./store.ts.
+// The pipeline rail (the signature visual) lives in ./components/pipeline-rail.
 
 import { OfflineBanner } from "./components/offline-banner";
+import { PipelineRail } from "./components/pipeline-rail";
 import { Result } from "./components/result";
 import { DEFAULT_VISION_MODEL } from "./pipeline/describe-image";
 import { DEFAULT_ON_DEVICE_MODEL } from "./pipeline/on-device-llm";
 import { busy, description, imageUrl, onFile, progress, result, run, stage, status } from "./store";
 
-// Shared class strings for the few repeated building blocks.
-const card = "mt-6 rounded-xl border border-sky-100 bg-white p-5";
-const button =
-  "mt-4 cursor-pointer rounded-lg border-0 bg-sky-700 px-6 py-2.5 font-semibold text-white disabled:cursor-progress disabled:opacity-50";
-const fieldHeading = "mb-1 text-sm font-semibold uppercase tracking-wide text-sky-700";
+const panel = "rounded-2xl border border-line bg-panel p-5 sm:p-6";
+const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-widest text-accent";
 
 export function App() {
   return (
-    <main class="mx-auto max-w-2xl px-5 pt-10 pb-16">
-      <header>
-        <h1 class="mb-1 text-2xl font-bold">Drop in a photo → accessibility alt-text + tags</h1>
-        <p class="m-0 text-slate-500">
-          The full session-3 pipeline running entirely in your browser: <strong>perception</strong>{" "}
-          (image → description, via <code>transformers.js</code>) then <strong>language</strong>{" "}
-          (description → metadata). Same <code>AltTextResult</code> output as the cloud and local
-          examples — only the runtime changed.
-        </p>
-        <span class="mt-3 inline-block rounded-full bg-linear-to-r from-cyan-500 to-sky-700 px-2.5 py-0.5 text-xs font-semibold text-white">
-          On-device · no upload · no API key · no server call
+    <main class="mx-auto max-w-4xl px-5 pb-20">
+      {/* Instrument header strip */}
+      <header class="flex items-center justify-between border-b border-line py-4 font-mono text-xs tracking-wide text-muted">
+        <span class="flex items-center gap-2">
+          <span class="size-1.5 rounded-full bg-accent" aria-hidden />
+          llms-in-the-browser
         </span>
+        <span class="hidden sm:inline">session 03 · perception → language</span>
+        <OfflineBanner />
       </header>
 
-      <OfflineBanner />
+      {/* Hero — the thesis: the models run here, in this tab. */}
+      <section class="rise-in pt-12 pb-9">
+        <p class="font-mono text-xs font-medium tracking-[0.2em] text-accent uppercase">
+          On-device inference · no server · no API key
+        </p>
+        <h1 class="mt-4 max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
+          Two models, running <span class="text-accent">in your browser</span>.
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+          Drop in a photo. A Florence-2 vision model captions it, then a Qwen2.5 language model
+          turns that caption into validated alt-text and tags — both executing on your own hardware
+          via WebGPU. Same <code>AltTextResult</code> the cloud and local examples emit; only the
+          runtime changed.
+        </p>
+      </section>
 
-      <section class={card}>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label class="relative inline-flex cursor-pointer items-center overflow-hidden rounded-lg bg-sky-700 px-6 py-2.5 font-semibold text-white">
+      {/* Signature: the live signal chain, doubling as the progress indicator. */}
+      <section aria-label="Pipeline" class="mb-8">
+        <PipelineRail />
+      </section>
+
+      {/* Console: load an image and run the chain. */}
+      <section class={panel}>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="relative inline-flex cursor-pointer items-center overflow-hidden rounded-lg border border-line bg-panel-soft px-5 py-2.5 font-medium text-ink transition-colors hover:border-line-strong has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
             <input
               type="file"
               accept="image/*"
@@ -47,47 +63,65 @@ export function App() {
               disabled={busy()}
               class="absolute inset-0 cursor-pointer opacity-0"
             />
-            Upload image
+            {imageUrl.value ? "Replace image" : "Upload image"}
           </label>
+
+          <button
+            type="button"
+            onClick={() => void run()}
+            disabled={busy() || !imageUrl.value}
+            class="cursor-pointer rounded-lg border-0 bg-accent px-6 py-2.5 font-semibold text-white transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {stage.value === "describing"
+              ? "Describing…"
+              : stage.value === "enriching"
+                ? "Enriching…"
+                : "Run pipeline"}
+          </button>
         </div>
 
         {imageUrl.value && (
           <img
-            class="mt-4 block max-h-80 max-w-full rounded-lg border border-sky-100"
+            class="mt-5 block max-h-80 max-w-full rounded-xl border border-line"
             src={imageUrl.value}
             alt="The image to be described on-device"
           />
         )}
 
-        <button
-          type="button"
-          onClick={() => void run()}
-          disabled={busy() || !imageUrl.value}
-          class={button}
-        >
-          {stage.value === "describing"
-            ? "Describing…"
-            : stage.value === "enriching"
-              ? "Enriching…"
-              : "Describe + enrich"}
-        </button>
+        {/* The "screen": a dark LCD-style readout for live status + progress. */}
+        <div class="mt-5 rounded-xl border border-line bg-screen px-4 py-3.5 font-mono text-sm text-ink">
+          <p class="m-0 flex items-baseline gap-2">
+            <span class="text-accent" aria-hidden>
+              &gt;
+            </span>
+            <span class="min-w-0 flex-1">{status.value}</span>
+            {!busy() && (
+              <span class="cursor-blink text-accent" aria-hidden>
+                ▌
+              </span>
+            )}
+          </p>
+          {progress.value !== null && (
+            <div class="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                class="h-full rounded-full bg-signal transition-[width] duration-200"
+                style={{ width: `${progress.value}%` }}
+              />
+            </div>
+          )}
+        </div>
 
-        <p class="mt-4 min-h-6 text-slate-500">{status.value}</p>
-        {progress.value !== null && (
-          <progress max={100} value={progress.value} class="mt-2 w-full" />
-        )}
-        <p class="mt-2.5 text-xs text-slate-500">
-          Vision: <code>{DEFAULT_VISION_MODEL}</code> · Language:{" "}
+        <p class="mt-4 font-mono text-xs text-muted">
+          vision <code>{DEFAULT_VISION_MODEL}</code> · language{" "}
           <code>{DEFAULT_ON_DEVICE_MODEL}</code>
         </p>
       </section>
 
+      {/* Outputs */}
       {description.value && (
-        <section class={card}>
-          <div class="mt-4">
-            <h3 class={fieldHeading}>On-device description (perception step)</h3>
-            <p class="m-0">{description.value}</p>
-          </div>
+        <section class={`${panel} rise-in mt-5`}>
+          <h2 class={fieldHeading}>Perception · on-device description</h2>
+          <p class="m-0 text-ink">{description.value}</p>
         </section>
       )}
 
