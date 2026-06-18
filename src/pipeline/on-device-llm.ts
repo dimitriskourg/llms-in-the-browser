@@ -9,8 +9,8 @@ import {
 } from "@huggingface/transformers";
 import { z } from "zod";
 
-import { SYSTEM_PROMPT } from "./prompt.js";
-import { AltTextSchema, type AltTextResult } from "./schema.js";
+import { SYSTEM_PROMPT } from "./prompt";
+import { AltTextSchema, type AltTextResult } from "./schema";
 
 export const DEFAULT_ON_DEVICE_MODEL = "onnx-community/Qwen2.5-0.5B-Instruct";
 

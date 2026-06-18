@@ -4,85 +4,14 @@
 //   2. enrich that caption with an on-device language model (Qwen2.5) into the
 //      same `AltTextResult` shape the cloud (01) and local (02) runtimes emit.
 // Nothing is uploaded once weights are cached it runs offline (see OfflineBanner).
+//
+// This file is just the UI; the state and pipeline actions live in ./store.ts.
 
-import { signal } from "@preact/signals";
-import type { JSX } from "preact";
-
-import { createImageDescriber, DEFAULT_VISION_MODEL } from "./describe-image.js";
-import { OfflineBanner } from "./offline-banner.js";
-import { createOnDeviceEnricher, DEFAULT_ON_DEVICE_MODEL } from "./on-device-llm.js";
-import type { AltTextResult } from "./schema.js";
-
-type Stage = "idle" | "describing" | "enriching" | "done";
-
-const imageUrl = signal<string | null>(null);
-const imageBlob = signal<Blob | null>(null);
-const description = signal("");
-const status = signal("Upload an image to begin.");
-const progress = signal<number | null>(null);
-const result = signal<AltTextResult | null>(null);
-const stage = signal<Stage>("idle");
-
-const busy = () => stage.value === "describing" || stage.value === "enriching";
-
-// One vision and one language model, reused so each downloads only once.
-const describer = createImageDescriber({
-  onProgress: (info) => reportProgress(info, "vision model"),
-});
-const enricher = createOnDeviceEnricher({
-  onProgress: (info) => reportProgress(info, "language model"),
-});
-
-function reportProgress(info: { status: string; progress?: number }, label: string): void {
-  if (info.status === "progress" && typeof info.progress === "number") {
-    progress.value = info.progress;
-    status.value = `Downloading ${label}… ${Math.round(info.progress)}%`;
-  } else if (info.status === "ready" || info.status === "done") {
-    progress.value = null;
-  }
-}
-
-function setImage(blob: Blob): void {
-  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
-  imageUrl.value = URL.createObjectURL(blob);
-  imageBlob.value = blob;
-  description.value = "";
-  result.value = null;
-  stage.value = "idle";
-  status.value = "Image loaded. Click “Describe + enrich” to run the pipeline.";
-}
-
-async function onFile(event: JSX.TargetedEvent<HTMLInputElement>): Promise<void> {
-  const file = event.currentTarget.files?.[0];
-  if (file) setImage(file);
-}
-
-async function run(): Promise<void> {
-  const blob = imageBlob.value;
-  if (!blob) {
-    status.value = "Choose an image first.";
-    return;
-  }
-
-  result.value = null;
-  try {
-    // Perception: caption the uploaded image on-device (the describer resizes it).
-    stage.value = "describing";
-    status.value = "Describing the image on-device (first run downloads the vision model)…";
-    description.value = await describer.describe(blob);
-
-    // Language: enrich the caption into structured metadata.
-    stage.value = "enriching";
-    status.value = "Enriching into alt-text + tags on-device…";
-    result.value = await enricher.enrich(description.value);
-
-    stage.value = "done";
-    status.value = "Done — perception → language, all on-device. No server call.";
-  } catch (error) {
-    stage.value = "idle";
-    status.value = `Error: ${error instanceof Error ? error.message : String(error)}`;
-  }
-}
+import { OfflineBanner } from "./components/offline-banner";
+import { Result } from "./components/result";
+import { DEFAULT_VISION_MODEL } from "./pipeline/describe-image";
+import { DEFAULT_ON_DEVICE_MODEL } from "./pipeline/on-device-llm";
+import { busy, description, imageUrl, onFile, progress, result, run, stage, status } from "./store";
 
 // Shared class strings for the few repeated building blocks.
 const card = "mt-6 rounded-xl border border-sky-100 bg-white p-5";
@@ -164,41 +93,5 @@ export function App() {
 
       {result.value && <Result data={result.value} />}
     </main>
-  );
-}
-
-function Result({ data }: { data: AltTextResult }) {
-  return (
-    <section class={card}>
-      <Field label="Title" value={data.title} />
-      <Field label="Alt text" value={data.alt_text} />
-
-      <div class="mt-4">
-        <h3 class={fieldHeading}>Tags</h3>
-        <div class="flex flex-wrap gap-1.5">
-          {data.tags.map((tag) => (
-            <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-sm text-sky-700" key={tag}>
-              {tag}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <details class="mt-4">
-        <summary class="cursor-pointer font-semibold text-sky-700">Validated JSON</summary>
-        <pre class="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-sm text-sky-100">
-          {JSON.stringify(data, null, 2)}
-        </pre>
-      </details>
-    </section>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div class="mt-4">
-      <h3 class={fieldHeading}>{label}</h3>
-      <p class="m-0">{value}</p>
-    </div>
   );
 }
