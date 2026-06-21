@@ -1,7 +1,9 @@
 import type { AltTextResult } from "../types/pipeline";
+import { AltTextTranslation } from "./alt-text-translation";
 
 type ResultProps = {
   data: AltTextResult;
+  canTranslate: boolean;
 };
 
 type FieldProps = {
@@ -11,7 +13,7 @@ type FieldProps = {
 
 const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-widest text-accent";
 
-export function Result({ data }: ResultProps) {
+export function Result({ data, canTranslate }: ResultProps) {
   return (
     <section className="rise-in mt-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
       <h2 className="mb-5 font-mono text-xs font-medium tracking-widest text-muted uppercase">
@@ -20,6 +22,7 @@ export function Result({ data }: ResultProps) {
 
       <Field label="Title" value={data.title} />
       <Field label="Alt text" value={data.alt_text} />
+      {canTranslate && <AltTextTranslation text={data.alt_text} />}
 
       <div className="mt-5">
         <h3 className={fieldHeading}>Tags</h3>

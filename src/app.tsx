@@ -134,7 +134,9 @@ export function App() {
           <p className="m-0 text-ink">{pipeline.caption}</p>
         </section>
       )}
-      {pipeline.result && <Result data={pipeline.result} />}
+      {pipeline.result && (
+        <Result data={pipeline.result} canTranslate={pipeline.runtime === "browser-managed"} />
+      )}
 
       <aside
         className="mt-8 grid gap-3 text-sm text-muted sm:grid-cols-3"
