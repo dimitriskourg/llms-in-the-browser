@@ -35,15 +35,16 @@ export function useAiPipeline() {
     };
   }, []);
 
+  const browserStatus = availability["browser-managed"].status;
   useEffect(() => {
-    if (availability["browser-managed"].status !== "downloading") return;
+    if (browserStatus !== "downloading") return;
     const timer = window.setInterval(() => {
       void chromeManagedRuntime.checkAvailability().then((next) => {
         setAvailability((current) => ({ ...current, "browser-managed": next }));
       });
     }, 2_000);
     return () => window.clearInterval(timer);
-  }, [availability]);
+  }, [browserStatus]);
 
   const resetOutput = useCallback(() => {
     runId.current += 1;

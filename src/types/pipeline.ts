@@ -16,7 +16,7 @@ export type Availability =
   | { status: "checking" }
   | { status: "ready" }
   | { status: "downloadable" }
-  | { status: "downloading"; progress?: number }
+  | { status: "downloading" }
   | { status: "unavailable"; reason: string };
 
 export type RunState =

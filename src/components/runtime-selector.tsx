@@ -78,9 +78,6 @@ function availabilityLabel(state: Availability): string {
   if (state.status === "checking") return "checking capability...";
   if (state.status === "ready") return "ready · no new download needed";
   if (state.status === "downloadable") return "available · first run downloads the model";
-  if (state.status === "downloading")
-    return state.progress === undefined
-      ? "model download in progress"
-      : `downloading · ${state.progress}%`;
+  if (state.status === "downloading") return "model download in progress";
   return "unavailable";
 }
