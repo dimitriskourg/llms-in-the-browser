@@ -1,60 +1,53 @@
-import { DEFAULT_VISION_MODEL } from "../pipeline/describe-image";
-import { DEFAULT_LANGUAGE_MODEL } from "../pipeline/generate-alt-text";
-import { currentStage, hasImage } from "../store";
-import type { PipelineStage } from "../types/pipeline";
+import type { RunState, RuntimeKind } from "../types/pipeline";
 
 type PipelineStatus = "pending" | "working" | "done";
+type StageProps = { badge: string; name: string; sub: string; status: PipelineStatus };
 
-type StageProps = {
-  badge: string;
-  name: string;
-  sub: string;
-  status: PipelineStatus;
-};
+export function PipelineRail({
+  runtime,
+  hasImage,
+  runState,
+}: {
+  runtime: RuntimeKind;
+  hasImage: boolean;
+  runState: RunState;
+}) {
+  const activeStage = runState.status === "running" ? runState.stage : "";
+  const complete = runState.status === "success";
+  const stages =
+    runtime === "app-managed"
+      ? [
+          { badge: "01", name: "Perception", sub: "Florence-2", key: "perception" },
+          { badge: "02", name: "Language", sub: "Qwen 2.5", key: "language" },
+        ]
+      : [{ badge: "01", name: "Browser model", sub: "Gemini Nano", key: "browser" }];
 
-type ConnectorProps = {
-  status: PipelineStatus;
-};
-
-const modelName = (modelId: string) => modelId.split("/").pop() ?? modelId;
-
-const PIPELINE_STATUS: Record<
-  PipelineStage,
-  { perception: PipelineStatus; language: PipelineStatus; output: PipelineStatus }
-> = {
-  idle: { perception: "pending", language: "pending", output: "pending" },
-  describing: { perception: "working", language: "pending", output: "pending" },
-  enriching: { perception: "done", language: "working", output: "pending" },
-  done: { perception: "done", language: "done", output: "done" },
-};
-
-export function PipelineRail() {
-  const input: PipelineStatus = hasImage.value ? "done" : "pending";
-  const { perception, language, output } = PIPELINE_STATUS[currentStage.value];
+  const stageStatus = (key: string, index: number): PipelineStatus => {
+    if (complete) return "done";
+    if (activeStage === key) return "working";
+    const activeIndex = stages.findIndex((stage) => stage.key === activeStage);
+    return activeIndex > index ? "done" : "pending";
+  };
 
   return (
-    <div class="flex flex-col gap-1 md:flex-row md:items-stretch">
-      <Stage badge="IN" name="Input" sub="your image" status={input} />
-      <Connector status={perception} />
+    <div className="flex flex-col gap-1 md:flex-row md:items-stretch">
+      <Stage badge="IN" name="Input" sub="your image" status={hasImage ? "done" : "pending"} />
+      {stages.map((stage, index) => (
+        <div className="contents" key={stage.key}>
+          <Connector status={stageStatus(stage.key, index)} />
+          <Stage {...stage} status={stageStatus(stage.key, index)} />
+        </div>
+      ))}
+      <Connector status={complete ? "done" : "pending"} />
       <Stage
-        badge="01"
-        name="Perception"
-        sub={modelName(DEFAULT_VISION_MODEL)}
-        status={perception}
+        badge="OUT"
+        name="Validated output"
+        sub="AltTextResult"
+        status={complete ? "done" : "pending"}
       />
-      <Connector status={language} />
-      <Stage badge="02" name="Language" sub={modelName(DEFAULT_LANGUAGE_MODEL)} status={language} />
-      <Connector status={output} />
-      <Stage badge="OUT" name="Output" sub="AltTextResult" status={output} />
     </div>
   );
 }
-
-const STATUS_LABEL: Record<PipelineStatus, string> = {
-  pending: "idle",
-  working: "running",
-  done: "ready",
-};
 
 function Stage({ badge, name, sub, status }: StageProps) {
   const stageColor =
@@ -63,48 +56,35 @@ function Stage({ badge, name, sub, status }: StageProps) {
       : status === "done"
         ? "border-accent/40 bg-accent-soft/50"
         : "border-line bg-panel";
-
   const dotColor =
     status === "working" ? "bg-signal" : status === "done" ? "bg-accent" : "bg-line-strong";
-
   const textColor =
     status === "working" ? "text-signal" : status === "done" ? "text-accent-strong" : "text-muted";
-
   return (
     <div
-      class={`flex-1 rounded-xl border px-4 py-3.5 transition-colors duration-300 ${stageColor}`}
+      className={`flex-1 rounded-xl border px-4 py-3.5 transition-colors duration-300 ${stageColor}`}
     >
-      <div class="flex items-center justify-between">
-        <span class={`font-mono text-xs font-medium tracking-wider ${textColor}`}>{badge}</span>
-        <span class="flex items-center gap-1.5">
-          {status === "working" && (
-            <span class="size-1.5 animate-ping rounded-full bg-signal" aria-hidden />
-          )}
-          <span class={`size-2 rounded-full ${dotColor}`} aria-hidden />
-        </span>
+      <div className="flex items-center justify-between">
+        <span className={`font-mono text-xs font-medium tracking-wider ${textColor}`}>{badge}</span>
+        <span className={`size-2 rounded-full ${dotColor}`} aria-hidden />
       </div>
-      <p class="mt-2 font-display text-base leading-none font-semibold text-ink">{name}</p>
-      <p class="mt-1.5 truncate font-mono text-[0.7rem] text-muted" title={sub}>
+      <p className="mt-2 font-display text-base leading-none font-semibold text-ink">{name}</p>
+      <p className="mt-1.5 truncate font-mono text-[0.7rem] text-muted" title={sub}>
         {sub}
       </p>
-      <p class={`mt-2 font-mono text-[0.65rem] tracking-widest uppercase ${textColor}`}>
-        {STATUS_LABEL[status]}
+      <p className={`mt-2 font-mono text-[0.65rem] tracking-widest uppercase ${textColor}`}>
+        {status === "working" ? "running" : status === "done" ? "ready" : "idle"}
       </p>
     </div>
   );
 }
 
-function Connector({ status }: ConnectorProps) {
+function Connector({ status }: { status: PipelineStatus }) {
   const color =
     status === "working" ? "bg-signal" : status === "done" ? "bg-accent" : "bg-line-strong";
-
   return (
-    <div class="flex items-center justify-center px-1 md:px-0">
-      <div class={`relative h-4 w-px md:h-px md:w-7 ${color}`}>
-        {status === "working" && (
-          <div class="rail-link-active absolute inset-0 hidden md:block" aria-hidden />
-        )}
-      </div>
+    <div className="flex items-center justify-center px-1 md:px-0">
+      <div className={`h-4 w-px md:h-px md:w-7 ${color}`} />
     </div>
   );
 }

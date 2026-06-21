@@ -22,6 +22,7 @@ export function createImageDescriber(options: ImageDescriberOptions = {}): Image
   const modelId = options.model ?? DEFAULT_VISION_MODEL;
   const maxImageSize = options.maxImageSize ?? 768;
   const onProgress = options.onProgress;
+  const onBackend = options.onBackend;
 
   let modelsPromise: Promise<LoadedVisionPipeline> | undefined;
 
@@ -49,7 +50,21 @@ export function createImageDescriber(options: ImageDescriberOptions = {}): Image
   }
 
   function getModels(): Promise<LoadedVisionPipeline> {
-    modelsPromise ??= loadModels("webgpu").catch(() => loadModels("wasm"));
+    modelsPromise ??= loadModels("webgpu")
+      .then((models) => {
+        onBackend?.("WebGPU");
+        return models;
+      })
+      .catch(() =>
+        loadModels("wasm").then((models) => {
+          onBackend?.("Wasm");
+          return models;
+        }),
+      )
+      .catch((error: unknown) => {
+        modelsPromise = undefined;
+        throw error;
+      });
     return modelsPromise;
   }
 

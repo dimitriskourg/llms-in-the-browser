@@ -11,7 +11,7 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "preact"
+    "types": ["@types/dom-chromium-ai"]
   },
   "include": ["src"]
 }

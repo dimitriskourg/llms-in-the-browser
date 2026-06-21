@@ -10,12 +10,27 @@ import type { AltTextSchema } from "../pipeline/schema";
 
 export type AltTextResult = z.infer<typeof AltTextSchema>;
 
-export type PipelineStage = "idle" | "describing" | "enriching" | "done";
+export type RuntimeKind = "app-managed" | "browser-managed";
+
+export type Availability =
+  | { status: "checking" }
+  | { status: "ready" }
+  | { status: "downloadable" }
+  | { status: "downloading"; progress?: number }
+  | { status: "unavailable"; reason: string };
+
+export type RunState =
+  | { status: "idle" }
+  | { status: "loading"; message: string; progress?: number }
+  | { status: "running"; stage: string; message: string }
+  | { status: "success"; durationMs: number }
+  | { status: "error"; message: string };
 
 export type ImageDescriberOptions = {
   model?: string;
   maxImageSize?: number;
   onProgress?: (info: ProgressInfo) => void;
+  onBackend?: (backend: "WebGPU" | "Wasm") => void;
 };
 
 export type ImageDescriber = {

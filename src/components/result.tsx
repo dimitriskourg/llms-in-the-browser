@@ -13,20 +13,20 @@ const fieldHeading = "mb-1.5 font-mono text-xs font-medium uppercase tracking-wi
 
 export function Result({ data }: ResultProps) {
   return (
-    <section class="rise-in mt-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
-      <h2 class="mb-5 font-mono text-xs font-medium tracking-widest text-muted uppercase">
-        Language · validated output
+    <section className="rise-in mt-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
+      <h2 className="mb-5 font-mono text-xs font-medium tracking-widest text-muted uppercase">
+        Zod · validated output
       </h2>
 
       <Field label="Title" value={data.title} />
       <Field label="Alt text" value={data.alt_text} />
 
-      <div class="mt-5">
-        <h3 class={fieldHeading}>Tags</h3>
-        <div class="flex flex-wrap gap-2">
+      <div className="mt-5">
+        <h3 className={fieldHeading}>Tags</h3>
+        <div className="flex flex-wrap gap-2">
           {data.tags.map((tag) => (
             <span
-              class="rounded-full border border-accent/20 bg-accent-soft px-2.5 py-0.5 font-mono text-sm text-accent-strong"
+              className="rounded-full border border-accent/20 bg-accent-soft px-2.5 py-0.5 font-mono text-sm text-accent-strong"
               key={tag}
             >
               {tag}
@@ -35,11 +35,11 @@ export function Result({ data }: ResultProps) {
         </div>
       </div>
 
-      <details class="mt-5">
-        <summary class="cursor-pointer font-mono text-xs font-medium tracking-widest text-muted uppercase hover:text-ink">
+      <details className="mt-5">
+        <summary className="cursor-pointer font-mono text-xs font-medium tracking-widest text-muted uppercase hover:text-ink">
           Validated JSON
         </summary>
-        <pre class="mt-2.5 overflow-x-auto rounded-xl border border-line bg-screen p-4 font-mono text-sm leading-relaxed text-ink">
+        <pre className="mt-2.5 overflow-x-auto rounded-xl border border-line bg-screen p-4 font-mono text-sm leading-relaxed text-ink">
           {JSON.stringify(data, null, 2)}
         </pre>
       </details>
@@ -49,9 +49,9 @@ export function Result({ data }: ResultProps) {
 
 function Field({ label, value }: FieldProps) {
   return (
-    <div class="mt-4">
-      <h3 class={fieldHeading}>{label}</h3>
-      <p class="m-0 text-ink">{value}</p>
+    <div className="mt-4">
+      <h3 className={fieldHeading}>{label}</h3>
+      <p className="m-0 text-ink">{value}</p>
     </div>
   );
 }

@@ -21,7 +21,12 @@ export function createAltTextGenerator(options: AltTextGeneratorOptions = {}): A
       dtype: "q4",
       device: "webgpu",
       progress_callback: onProgress,
-    }).catch(() => pipeline("text-generation", modelId, { progress_callback: onProgress }));
+    })
+      .catch(() => pipeline("text-generation", modelId, { progress_callback: onProgress }))
+      .catch((error: unknown) => {
+        modelPromise = undefined;
+        throw error;
+      });
     return modelPromise;
   }
 

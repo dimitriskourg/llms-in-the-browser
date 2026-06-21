@@ -1,13 +1,13 @@
 # LLMs in the Browser
 
-A standalone Vite + Preact demo for presenting how modern LLM-style pipelines can run entirely in the browser.
+A standalone Vite + React 19 demo for presenting two ways modern AI pipelines can run entirely in the browser.
 
-The app runs two on-device steps with [`@huggingface/transformers`](https://github.com/huggingface/transformers.js):
+The same image-to-accessibility-metadata task can run through either path:
 
-1. A Florence-2 vision model captions an uploaded image.
-2. A Qwen2.5 language model turns that caption into validated accessibility metadata.
+1. **App-managed models:** Florence-2 captions the image, then Qwen2.5 creates accessibility metadata through [`@huggingface/transformers`](https://github.com/huggingface/transformers.js). Transformers.js attempts WebGPU first and falls back to Wasm.
+2. **Chrome-managed model:** Chrome's built-in multimodal Gemini Nano model produces the same metadata contract through the Prompt API.
 
-No API key or backend is required. Model weights are downloaded by the browser on first use and cached by the browser afterward.
+Both paths run on-device, require no API key or backend, and validate their output against the same Zod schema. Model availability and first-use downloads depend on the selected path and browser profile; the app never falls back to a cloud service.
 
 ## Run locally
 
@@ -22,4 +22,4 @@ pnpm dev
 pnpm build
 ```
 
-The demo works best in a modern Chromium-based browser with WebGPU enabled. It falls back to WASM when WebGPU is unavailable, which is slower.
+The app-managed path works in modern browsers and uses Wasm when WebGPU is unavailable. The browser-managed path requires a Chrome profile with the multimodal Prompt API available; capability is detected at runtime rather than inferred from the user agent.
