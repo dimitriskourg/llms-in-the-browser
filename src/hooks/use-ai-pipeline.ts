@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { appManagedRuntime } from "../runtimes/app-managed-runtime";
-import { chromeManagedRuntime } from "../runtimes/chrome-managed-runtime";
-import type { RuntimeProgress } from "../runtimes/runtime";
-import type { AltTextResult, Availability, RunState, RuntimeKind } from "../types/pipeline";
+import { appManagedRuntime } from "../pipeline/app-managed";
+import { chromeManagedRuntime } from "../pipeline/chrome-managed";
+import type { AltTextResult } from "../pipeline/contract";
+import type { Availability, RuntimeKind, RuntimeProgress } from "../pipeline/runtime";
+
+// UI state for one pipeline run — owned by the hook, not the AI code.
+export type RunState =
+  | { status: "idle" }
+  | { status: "loading"; message: string; progress?: number }
+  | { status: "running"; stage: string; message: string }
+  | { status: "success"; durationMs: number }
+  | { status: "error"; message: string };
 
 const runtimes = { "app-managed": appManagedRuntime, "browser-managed": chromeManagedRuntime };
 

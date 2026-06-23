@@ -4,7 +4,7 @@ import {
   isTranslatorSupported,
   TRANSLATION_TARGETS,
   translateAltText,
-} from "../pipeline/translate-alt-text";
+} from "../pipeline/translate";
 
 type State =
   | { status: "idle" }

@@ -1,4 +1,5 @@
-import type { RunState, RuntimeKind } from "../types/pipeline";
+import type { RunState } from "../hooks/use-ai-pipeline";
+import type { RuntimeKind } from "../pipeline/runtime";
 
 type PipelineStatus = "pending" | "working" | "done";
 type StageProps = { badge: string; name: string; sub: string; status: PipelineStatus };
