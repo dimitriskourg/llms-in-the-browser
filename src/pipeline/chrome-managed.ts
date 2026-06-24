@@ -62,7 +62,8 @@ export const chromeManagedRuntime: AiRuntime = {
             content: [
               {
                 type: "text",
-                value: "Create accessibility metadata for this image. Return only the requested JSON object.",
+                value:
+                  "Create accessibility metadata for this image. Return only the requested JSON object.",
               },
               { type: "image", value: image },
             ],

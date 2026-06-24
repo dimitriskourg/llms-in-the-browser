@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { appManagedRuntime } from "../pipeline/app-managed";
 import { chromeManagedRuntime } from "../pipeline/chrome-managed";
@@ -15,7 +15,13 @@ export type RunState =
 
 const runtimes = { "app-managed": appManagedRuntime, "browser-managed": chromeManagedRuntime };
 
+// A run can start once the model is ready, or will download on first use.
+function isRunnable(status: Availability["status"]): boolean {
+  return status === "ready" || status === "downloadable";
+}
+
 export function useAiPipeline() {
+  // ── State ──────────────────────────────────────────────────────────────
   const [runtime, setRuntimeState] = useState<RuntimeKind>("app-managed");
   const [image, setImageState] = useState<File | null>(null);
   const [availability, setAvailability] = useState<Record<RuntimeKind, Availability>>({
@@ -26,23 +32,96 @@ export function useAiPipeline() {
   const [result, setResult] = useState<AltTextResult | null>(null);
   const [caption, setCaption] = useState("");
   const [backend, setBackend] = useState<string | null>(null);
-  const runId = useRef(0);
-  const abortController = useRef<AbortController | null>(null);
+  const activeRun = useRef<AbortController | null>(null);
 
+  // ── Derived ────────────────────────────────────────────────────────────
+  const isRunning = runState.status === "loading" || runState.status === "running";
+  const canRun = Boolean(image) && !isRunning && isRunnable(availability[runtime].status);
+
+  // ── Actions ────────────────────────────────────────────────────────────
+
+  // Route a progress update from the running pipeline into the right state.
+  function applyProgress(progress: RuntimeProgress) {
+    if (progress.type === "loading")
+      setRunState({ status: "loading", message: progress.message, progress: progress.progress });
+    else if (progress.type === "stage")
+      setRunState({ status: "running", stage: progress.stage, message: progress.message });
+    else if (progress.type === "caption") setCaption(progress.caption);
+    else if (progress.type === "backend") setBackend(progress.backend);
+  }
+
+  // Cancel the in-flight run (if any) and clear its output.
+  function resetOutput() {
+    activeRun.current?.abort();
+    setRunState({ status: "idle" });
+    setResult(null);
+    setCaption("");
+  }
+
+  function setImage(next: File | null) {
+    setImageState(next);
+    resetOutput();
+  }
+
+  function setRuntime(next: RuntimeKind) {
+    setRuntimeState(next);
+    resetOutput();
+  }
+
+  async function run() {
+    if (!image || isRunning) return;
+
+    // One run at a time: abort the previous one, then track this one's controller.
+    // Its signal both cancels in-flight work and tells us to ignore stale updates.
+    activeRun.current?.abort();
+    const controller = new AbortController();
+    activeRun.current = controller;
+    const isStale = () => controller.signal.aborted;
+
+    setResult(null);
+    setCaption("");
+    setRunState({ status: "loading", message: "Preparing the on-device runtime..." });
+    const startedAt = performance.now();
+
+    try {
+      const output = await runtimes[runtime].run({
+        image,
+        signal: controller.signal,
+        report: (progress) => {
+          if (!isStale()) applyProgress(progress);
+        },
+      });
+      if (isStale()) return;
+      setResult(output);
+      setRunState({ status: "success", durationMs: performance.now() - startedAt });
+      setAvailability((current) => ({ ...current, [runtime]: { status: "ready" } }));
+    } catch (error) {
+      if (isStale()) return;
+      setRunState({
+        status: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  // ── Lifecycle ──────────────────────────────────────────────────────────
+
+  // On mount, ask each runtime whether its model is ready.
   useEffect(() => {
     let active = true;
     void Promise.all(
-      Object.values(runtimes).map(async (adapter) => {
-        const next = await adapter.checkAvailability();
-        if (active) setAvailability((current) => ({ ...current, [adapter.kind]: next }));
+      Object.values(runtimes).map(async (rt) => {
+        const next = await rt.checkAvailability();
+        if (active) setAvailability((current) => ({ ...current, [rt.kind]: next }));
       }),
     );
     return () => {
       active = false;
-      abortController.current?.abort();
+      activeRun.current?.abort();
     };
   }, []);
 
+  // While Chrome is downloading its model, re-check until it's ready.
   const browserStatus = availability["browser-managed"].status;
   useEffect(() => {
     if (browserStatus !== "downloading") return;
@@ -53,74 +132,6 @@ export function useAiPipeline() {
     }, 2_000);
     return () => window.clearInterval(timer);
   }, [browserStatus]);
-
-  const resetOutput = useCallback(() => {
-    runId.current += 1;
-    abortController.current?.abort();
-    setRunState({ status: "idle" });
-    setResult(null);
-    setCaption("");
-  }, []);
-
-  const setImage = useCallback(
-    (next: File | null) => {
-      setImageState(next);
-      resetOutput();
-    },
-    [resetOutput],
-  );
-
-  const setRuntime = useCallback(
-    (next: RuntimeKind) => {
-      setRuntimeState(next);
-      resetOutput();
-    },
-    [resetOutput],
-  );
-
-  const run = useCallback(async () => {
-    if (!image || runState.status === "loading" || runState.status === "running") return;
-    const id = ++runId.current;
-    const controller = new AbortController();
-    abortController.current = controller;
-    setResult(null);
-    setCaption("");
-    setRunState({ status: "loading", message: "Preparing the on-device runtime..." });
-    const start = performance.now();
-
-    const report = (progress: RuntimeProgress) => {
-      if (id !== runId.current || controller.signal.aborted) return;
-      if (progress.type === "loading")
-        setRunState({ status: "loading", message: progress.message, progress: progress.progress });
-      if (progress.type === "stage")
-        setRunState({ status: "running", stage: progress.stage, message: progress.message });
-      if (progress.type === "caption") setCaption(progress.caption);
-      if (progress.type === "backend") setBackend(progress.backend);
-    };
-
-    try {
-      const output = await runtimes[runtime].run({ image, signal: controller.signal, report });
-      if (id !== runId.current) return;
-      setResult(output);
-      setRunState({ status: "success", durationMs: performance.now() - start });
-      setAvailability((current) => ({ ...current, [runtime]: { status: "ready" } }));
-    } catch (error) {
-      if (id !== runId.current || controller.signal.aborted) return;
-      setRunState({
-        status: "error",
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }, [image, runState.status, runtime]);
-
-  const selectedAvailability = availability[runtime];
-  const isRunning = runState.status === "loading" || runState.status === "running";
-  const canRun =
-    Boolean(image) &&
-    !isRunning &&
-    selectedAvailability.status !== "checking" &&
-    selectedAvailability.status !== "unavailable" &&
-    selectedAvailability.status !== "downloading";
 
   return {
     runtime,

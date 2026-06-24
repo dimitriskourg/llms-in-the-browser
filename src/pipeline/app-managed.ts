@@ -56,6 +56,15 @@ const CAPTION_TASK = "<MORE_DETAILED_CAPTION>";
 const MAX_IMAGE_SIZE = 768; // longest edge; keeps inference fast
 let visionModels: Promise<VisionModels> | undefined;
 
+async function downscaleImage(image: Blob): Promise<RawImage> {
+  let raw = await RawImage.fromBlob(image);
+  const longestEdge = Math.max(raw.width, raw.height);
+  if (longestEdge <= MAX_IMAGE_SIZE) return Promise.resolve(raw);
+
+  const scale = MAX_IMAGE_SIZE / longestEdge;
+  return raw.resize(Math.round(raw.width * scale), Math.round(raw.height * scale));
+}
+
 function getVisionModels(report: Report): Promise<VisionModels> {
   visionModels ??= loadVisionModels(report).catch((error: unknown) => {
     visionModels = undefined;
@@ -104,15 +113,11 @@ async function describeImage(image: Blob, report: Report): Promise<string> {
   report({ type: "backend", backend });
 
   // Downscale large images so the vision encoder stays fast.
-  let raw = await RawImage.fromBlob(image);
-  const longestEdge = Math.max(raw.width, raw.height);
-  if (longestEdge > MAX_IMAGE_SIZE) {
-    const scale = MAX_IMAGE_SIZE / longestEdge;
-    raw = await raw.resize(Math.round(raw.width * scale), Math.round(raw.height * scale));
-  }
+  const downscaledImage = await downscaleImage(image);
 
   const textInputs = tokenizer(processor.construct_prompts(CAPTION_TASK));
-  const imageInputs = await processor(raw);
+  const imageInputs = await processor(downscaledImage);
+
   const tokens = await model.generate({
     ...textInputs,
     ...imageInputs,
@@ -124,9 +129,13 @@ async function describeImage(image: Blob, report: Report): Promise<string> {
   const decoded = tokenizer.batch_decode(tokens as Parameters<VisionTokenizer["batch_decode"]>[0], {
     skip_special_tokens: false,
   })[0];
-  const caption = processor.post_process_generation(decoded ?? "", CAPTION_TASK, raw.size)[
-    CAPTION_TASK
-  ];
+
+  const caption = processor.post_process_generation(
+    decoded ?? "",
+    CAPTION_TASK,
+    downscaledImage.size,
+  )[CAPTION_TASK];
+
   return (typeof caption === "string" ? caption : JSON.stringify(caption)).trim();
 }
 
