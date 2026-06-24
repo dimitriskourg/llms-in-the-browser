@@ -1,4 +1,4 @@
-import type { AltTextResult } from "../types/pipeline";
+import type { AltTextResult } from "../pipeline/contract";
 import { AltTextTranslation } from "./alt-text-translation";
 
 type ResultProps = {

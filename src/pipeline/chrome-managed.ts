@@ -1,35 +1,24 @@
+// DEMO 2 — let the browser own the model.
+// Chrome runs its built-in multimodal Gemini Nano through the Prompt API. We
+// hand it the image and our system prompt, constrain the output to our schema,
+// and validate the reply — same AltTextResult contract as demo 1.
+
 import { z } from "zod";
 
-import { SYSTEM_PROMPT } from "../pipeline/prompt";
-import { AltTextSchema } from "../pipeline/schema";
-import type { Availability } from "../types/pipeline";
-import type { AiRuntime } from "./runtime";
+import { AltTextSchema, SYSTEM_PROMPT } from "./contract";
+import type { AiRuntime, Availability } from "./runtime";
 
 const SESSION_OPTIONS: LanguageModelCreateCoreOptions = {
   expectedInputs: [{ type: "text", languages: ["en"] }, { type: "image" }],
   expectedOutputs: [{ type: "text", languages: ["en"] }],
 };
 
-function mapAvailability(value: globalThis.Availability): Availability {
-  if (value === "available") return { status: "ready" };
-  if (value === "downloadable") return { status: "downloadable" };
-  if (value === "downloading") return { status: "downloading" };
-  return {
-    status: "unavailable",
-    reason: "Chrome's Prompt API does not support image input on this device or profile.",
-  };
-}
-
 export const chromeManagedRuntime: AiRuntime = {
   kind: "browser-managed",
   async checkAvailability() {
     if (!("LanguageModel" in globalThis)) {
-      return {
-        status: "unavailable",
-        reason: "This browser does not expose Chrome's Prompt API.",
-      };
+      return { status: "unavailable", reason: "This browser does not expose Chrome's Prompt API." };
     }
-
     try {
       return mapAvailability(await LanguageModel.availability(SESSION_OPTIONS));
     } catch (error) {
@@ -80,8 +69,10 @@ export const chromeManagedRuntime: AiRuntime = {
             ],
           },
         ],
+        // responseConstraint asks Chrome to emit JSON matching our schema...
         { responseConstraint: z.toJSONSchema(AltTextSchema), signal },
       );
+      // ...and Zod is still the final word before we trust the output.
       return AltTextSchema.parse(JSON.parse(response));
     } catch (error) {
       if (signal.aborted) throw error;
@@ -91,6 +82,16 @@ export const chromeManagedRuntime: AiRuntime = {
     }
   },
 };
+
+function mapAvailability(value: globalThis.Availability): Availability {
+  if (value === "available") return { status: "ready" };
+  if (value === "downloadable") return { status: "downloadable" };
+  if (value === "downloading") return { status: "downloading" };
+  return {
+    status: "unavailable",
+    reason: "Chrome's Prompt API does not support image input on this device or profile.",
+  };
+}
 
 function readableError(error: unknown): string {
   if (error instanceof DOMException) {
