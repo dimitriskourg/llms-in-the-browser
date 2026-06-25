@@ -5,83 +5,89 @@
 
 import { z } from "zod";
 
-import { AltTextSchema, SYSTEM_PROMPT } from "./contract";
-import type { AiRuntime, Availability } from "./runtime";
+import { AltTextSchema, type AltTextResult, SYSTEM_PROMPT } from "./contract";
+import type { AiRuntime, Availability, RuntimeRun } from "./runtime";
 
 const SESSION_OPTIONS: LanguageModelCreateCoreOptions = {
   expectedInputs: [{ type: "text", languages: ["en"] }, { type: "image" }],
   expectedOutputs: [{ type: "text", languages: ["en"] }],
 };
 
-export const chromeManagedRuntime: AiRuntime = {
-  kind: "browser-managed",
-  async checkAvailability() {
-    if (!("LanguageModel" in globalThis)) {
-      return { status: "unavailable", reason: "This browser does not expose Chrome's Prompt API." };
-    }
-    try {
-      return mapAvailability(await LanguageModel.availability(SESSION_OPTIONS));
-    } catch (error) {
-      return { status: "unavailable", reason: readableError(error) };
-    }
-  },
-  async run({ image, signal, report }) {
-    if (!("LanguageModel" in globalThis)) throw new Error("Chrome's Prompt API is unavailable.");
+async function checkAvailability(): Promise<Availability> {
+  if (!("LanguageModel" in globalThis)) {
+    return { status: "unavailable", reason: "This browser does not expose Chrome's Prompt API." };
+  }
+  try {
+    return mapAvailability(await LanguageModel.availability(SESSION_OPTIONS));
+  } catch (error) {
+    return { status: "unavailable", reason: readableError(error) };
+  }
+}
 
-    report({ type: "stage", stage: "browser", message: "Chrome is preparing Gemini Nano." });
-    let session: LanguageModel | undefined;
-    try {
-      session = await LanguageModel.create({
-        ...SESSION_OPTIONS,
-        signal,
-        initialPrompts: [{ role: "system", content: SYSTEM_PROMPT }],
-        monitor(monitor) {
-          monitor.addEventListener("downloadprogress", (event) => {
-            const progress = Math.round(event.loaded * 100);
-            report({
-              type: "loading",
-              message:
-                progress >= 100
-                  ? "Preparing the downloaded model..."
-                  : `Chrome is downloading Gemini Nano... ${progress}%`,
-              progress,
-            });
+// ---------------------------------------------------------------------------
+// Run: prompt Gemini Nano with the image and validate its JSON reply.
+// ---------------------------------------------------------------------------
+
+async function run({ image, signal, report }: RuntimeRun): Promise<AltTextResult> {
+  if (!("LanguageModel" in globalThis)) throw new Error("Chrome's Prompt API is unavailable.");
+
+  report({ type: "stage", stage: "browser", message: "Chrome is preparing Gemini Nano." });
+  let session: LanguageModel | undefined;
+  try {
+    session = await LanguageModel.create({
+      ...SESSION_OPTIONS,
+      signal,
+      initialPrompts: [{ role: "system", content: SYSTEM_PROMPT }],
+      monitor(monitor) {
+        monitor.addEventListener("downloadprogress", (event) => {
+          const progress = Math.round(event.loaded * 100);
+          report({
+            type: "loading",
+            message:
+              progress >= 100
+                ? "Preparing the downloaded model..."
+                : `Chrome is downloading Gemini Nano... ${progress}%`,
+            progress,
           });
-        },
-      });
+        });
+      },
+    });
 
-      report({
-        type: "stage",
-        stage: "browser",
-        message: "Gemini Nano is analyzing the image and generating metadata.",
-      });
-      const response = await session.prompt(
-        [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                value:
-                  "Create accessibility metadata for this image. Return only the requested JSON object.",
-              },
-              { type: "image", value: image },
-            ],
-          },
-        ],
-        // responseConstraint asks Chrome to emit JSON matching our schema...
-        { responseConstraint: z.toJSONSchema(AltTextSchema), signal },
-      );
-      // ...and Zod is still the final word before we trust the output.
-      return AltTextSchema.parse(JSON.parse(response));
-    } catch (error) {
-      if (signal.aborted) throw error;
-      throw new Error(readableError(error));
-    } finally {
-      session?.destroy();
-    }
-  },
-};
+    report({
+      type: "stage",
+      stage: "browser",
+      message: "Gemini Nano is analyzing the image and generating metadata.",
+    });
+    const response = await session.prompt(
+      [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              value:
+                "Create accessibility metadata for this image. Return only the requested JSON object.",
+            },
+            { type: "image", value: image },
+          ],
+        },
+      ],
+      // responseConstraint asks Chrome to emit JSON matching our schema...
+      { responseConstraint: z.toJSONSchema(AltTextSchema), signal },
+    );
+    // ...and Zod is still the final word before we trust the output.
+    return AltTextSchema.parse(JSON.parse(response));
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error(readableError(error));
+  } finally {
+    session?.destroy();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 
 function mapAvailability(value: globalThis.Availability): Availability {
   if (value === "available") return { status: "ready" };
@@ -104,3 +110,13 @@ function readableError(error: unknown): string {
     ? error.message
     : "The browser-managed model could not complete the request.";
 }
+
+// ---------------------------------------------------------------------------
+// Full pipeline: hand the image to the browser's own model.
+// ---------------------------------------------------------------------------
+
+export const chromeManagedRuntime: AiRuntime = {
+  kind: "browser-managed",
+  checkAvailability,
+  run,
+};

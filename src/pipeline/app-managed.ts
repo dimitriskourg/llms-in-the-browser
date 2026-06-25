@@ -85,6 +85,7 @@ async function loadVisionModels(report: Report): Promise<VisionModels> {
 
 async function fromPretrained(device: "webgpu" | "wasm", report: Report) {
   // Quantization: WebGPU runs mixed fp16/q4 weights; the Wasm (CPU) path needs fp32.
+  // Quantization is when the model weights are stored in a lower-precision format to reduce memory usage and speed up inference.
   const dtype: VisionOptions["dtype"] =
     device === "webgpu"
       ? {
